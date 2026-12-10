@@ -12,7 +12,7 @@ test.describe('TASK 5 - Negative login', () => {
 
       await expect(loginPage.loginError).toBeVisible();
       await expect(loginPage.loginError).toHaveText('Your email or password is incorrect!');
-      // Không được đăng nhập và vẫn ở trang login.
+      // Not logged in and remaining on the login page
       await expect(page).toHaveURL(/\/login$/);
       await expect(loginPage.header.loggedInAs).toBeHidden();
     },
