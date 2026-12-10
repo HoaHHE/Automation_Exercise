@@ -1,0 +1,30 @@
+{
+  "name": "automationexercise-playwright",
+  "version": "1.0.0",
+  "description": "E2E automation test suite (Playwright + TypeScript) for https://automationexercise.com",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "test:smoke": "playwright test --project=chromium --grep @smoke",
+    "test:negative": "playwright test --project=chromium --grep @negative",
+    "test:cross-browser": "playwright test",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --project=chromium --debug",
+    "report": "playwright show-report",
+    "report:publish": "node scripts/publish-report.mjs",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^20.14.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.5.0"
+  }
+}
