@@ -1,4 +1,5 @@
 # AutomationExercise – Playwright + TypeScript E2E Suite
+##
 
 Bộ automation test end-to-end cho [automationexercise.com](https://automationexercise.com), viết bằng **Playwright + TypeScript** theo mô hình **Page Object Model** kết hợp **custom fixtures**.
 
