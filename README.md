@@ -1,178 +1,120 @@
-# AutomationExercise – Playwright + TypeScript E2E Suite
+# AutomationExercise - Playwright + TypeScript E2E Suite
 
-Bộ automation test end-to-end cho [automationexercise.com](https://automationexercise.com), viết bằng **Playwright + TypeScript** theo mô hình **Page Object Model** kết hợp **custom fixtures**.
+![Playwright E2E](https://github.com/HoaHHE/Automation_Exercise/actions/workflows/playwright.yml/badge.svg)
 
-Phạm vi bám sát đề bài (5 task bắt buộc) và bổ sung một số case biên để tăng coverage:
+End-to-end UI tests for [automationexercise.com](https://automationexercise.com), built with **Playwright + TypeScript** using the **Page Object Model** and custom fixtures.
 
-| Task đề bài             | Test case                                                                                                                                             | Tag                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 1 – Register User       | `TC-REG-01` đăng ký → verify account created → logout<br>`TC-REG-02` đăng ký với email đã tồn tại                                                     | `@smoke` / `@negative`           |
-| 2 – Login User          | `TC-LOGIN-01` login → verify username → logout<br>`TC-LOGIN-02` session còn sau reload/điều hướng                                                     | `@smoke` / `@regression`         |
-| 3 – Add Product To Cart | `TC-CART-01` thêm 2 sản phẩm → verify Name/Quantity/Price<br>`TC-CART-02` thêm trùng sản phẩm → quantity = 2<br>`TC-CART-03` xóa sản phẩm → giỏ trống | `@smoke` / `@regression`         |
-| 4 – Checkout Flow       | `TC-CHK-01` login → add → checkout → verify address → place order → verify "Order Placed!"<br>`TC-CHK-02` khách chưa login bị yêu cầu Register/Login  | `@smoke` / `@regression`         |
-| 5 – Negative Test       | `TC-LOGIN-NEG-01` sai mật khẩu → verify error message<br>`TC-LOGIN-NEG-02` email chưa đăng ký<br>`TC-LOGIN-NEG-03` form login để trống                | `@smoke @negative` / `@negative` |
+**Latest run:** 15 tests (13 UI + 2 unit), 15 passed, 0 failed, 0 flaky, Chromium. Details: [`reports/latest/execution-summary.md`](./reports/latest/execution-summary.md).
 
-Ngoài ra có 2 unit test thuần logic (`tests/unit`) cho helper `parsePrice`.
+## What is covered
 
-Chi tiết phạm vi, rủi ro và đề xuất cải tiến: xem [TEST_STRATEGY.md](./TEST_STRATEGY.md).
+The five required tasks, plus a few extra cases:
 
----
+- **Task 1 - Register User:** `TC-REG-01` (register, verify account created, logout). Extra: `TC-REG-02` (duplicate email).
+- **Task 2 - Login User:** `TC-E2E-01` (register, logout, login with the same new account, logout) and `TC-LOGIN-01` (login, verify username, logout). Extra: `TC-LOGIN-02` (session persists).
+- **Task 3 - Add Product To Cart:** `TC-CART-01` (add 2 products, verify name, quantity, price). Extra: `TC-CART-02`, `TC-CART-03`.
+- **Task 4 - Checkout Flow:** `TC-CHK-01` (login, add product, checkout, verify address, place order, verify order placed). Extra: `TC-CHK-02`.
+- **Task 5 - Negative Test:** `TC-LOGIN-NEG-01` (wrong password, verify error message). Extra: `TC-LOGIN-NEG-02`, `TC-LOGIN-NEG-03`.
+- **Unit tests:** `UNIT-01`, `UNIT-02` for the price parsing helper.
 
-## 1. Yêu cầu môi trường
+The site shows **"Order Placed!"** after checkout, so that is the text the test asserts. Scope, risks and improvements are in [TEST_STRATEGY.md](./TEST_STRATEGY.md).
 
-- **Node.js ≥ 18.18** (khuyến nghị **20 LTS**; repo có `.nvmrc`)
-- **Git**
-- Kết nối Internet tới `https://automationexercise.com`
+## Prerequisites
 
-Kiểm tra nhanh:
+- Node.js 18.18 or newer (Node 20 LTS recommended, see `.nvmrc`)
+- Git
+- Internet access to https://automationexercise.com
 
-```bash
-node -v
-npm -v
-git --version
-```
-
-## 2. Cài đặt từng bước
+## Setup
 
 ```bash
-# Bước 1: lấy mã nguồn
-git clone <URL-repo-cua-ban> automationexercise-playwright
-cd automationexercise-playwright
-
-# Bước 2: cài thư viện
+git clone https://github.com/HoaHHE/Automation_Exercise.git
+cd Automation_Exercise
 npm install
-
-# Bước 3: cài trình duyệt cho Playwright (chỉ cần Chromium để chạy mặc định)
 npx playwright install chromium
 ```
 
-> Linux/WSL/CI thiếu thư viện hệ thống: dùng `npx playwright install --with-deps chromium`.
-> Muốn chạy cả Firefox và WebKit: `npx playwright install`.
+Linux or CI only: use `npx playwright install --with-deps chromium` to install system libraries as well.
 
-## 3. Chạy test
-
-| Mục đích                               | Lệnh                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Chạy toàn bộ (Chromium, headless)      | `npm test`                                                                                  |
-| Chỉ chạy smoke (5 task chính)          | `npm run test:smoke`                                                                        |
-| Chỉ chạy negative                      | `npm run test:negative`                                                                     |
-| Nhìn thấy trình duyệt                  | `npm run test:headed`                                                                       |
-| Chế độ UI (xem từng bước, time-travel) | `npm run test:ui`                                                                           |
-| Debug từng bước                        | `npm run test:debug`                                                                        |
-| Chạy cả 3 trình duyệt                  | `npm run test:cross-browser`                                                                |
-| Chạy 1 file / 1 test                   | `npx playwright test tests/cart/add-to-cart.spec.ts` · `npx playwright test -g "TC-CHK-01"` |
-
-Đổi môi trường (nếu cần):
+## Run the tests
 
 ```bash
-# macOS / Linux / Git Bash
-BASE_URL=https://automationexercise.com npm test
-
-# Windows PowerShell
-$env:BASE_URL="https://automationexercise.com"; npm test
+npm test                  # all tests, Chromium, headless
+npm run test:smoke        # the 5 main tasks
+npm run test:negative     # negative cases only
+npm run test:headed       # watch the browser
+npm run test:ui           # Playwright UI mode
+npm run test:debug        # step-by-step debugger
 ```
 
-## 4. Xem báo cáo (Reporting)
+Run a single test:
 
-Sau mỗi lần chạy, Playwright sinh sẵn:
+```bash
+npx playwright test -g "TC-CHK-01" --project=chromium
+```
 
-- **HTML report** (Pass/Fail/Time từng test, step, screenshot, video, trace): `playwright-report/`
-- `reports/raw/results.json` và `reports/raw/junit.xml` (dùng cho CI hoặc công cụ khác)
+Windows PowerShell: if `npm` is blocked by the execution policy, use `npm.cmd` and `npx.cmd` instead, and quote tags, for example `--grep "@smoke"`.
 
-Mở HTML report:
+## Reports
+
+Open the HTML report of the last run:
 
 ```bash
 npm run report
 ```
 
-### Tạo Execution Report để nộp bài
+Generate the execution report (summary table with Pass/Fail/Time and a copy of the HTML report):
 
 ```bash
 npm test
 npm run report:publish
 ```
 
-Lệnh thứ hai tạo ra thư mục **`reports/latest/`** gồm:
+Output is written to `reports/latest/`:
 
-- `execution-summary.md` – bảng Pass/Fail/Time cho từng test
-- `html-report/` – bản sao HTML report (mở `index.html`; nếu trình duyệt chặn do mở bằng `file://` thì chạy `npx playwright show-report reports/latest/html-report`)
+- `execution-summary.md` - result and duration of every test
+- `html-report/` - HTML report (open with `npx playwright show-report reports/latest/html-report`)
+- `screenshots/` - screenshots of the report
 
-Hãy **commit thư mục `reports/latest/`** để người chấm xem được kết quả mà không cần chạy lại. Có thể đính kèm thêm ảnh chụp màn hình HTML report.
+## CI
 
-## 5. Đẩy lên Git repository public
+GitHub Actions workflow: [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml). It runs on push, pull request, manually, and daily. Steps: install, type check, format check, run tests, build summary, upload the HTML report as an artifact.
 
-```bash
-git init
-git add .
-git commit -m "feat: Playwright automation suite for automationexercise.com"
-git branch -M main
-git remote add origin https://github.com/<ban>/<ten-repo>.git
-git push -u origin main
-```
-
-Lưu ý **commit cả `package-lock.json`** (được tạo sau `npm install`) vì workflow CI dùng `npm ci`.
-
-## 6. CI Pipeline (GitHub Actions)
-
-File: [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml). Pipeline tự chạy khi push, pull request, thủ công (`Actions → Playwright E2E → Run workflow`) và theo lịch hằng ngày.
-
-Các bước: checkout → cài Node 20 → `npm ci` → `typecheck` → `format:check` → cài Chromium → chạy test → tổng hợp summary → upload artifact.
-
-Xem kết quả: tab **Actions** → chọn run → **Summary** (bảng Pass/Fail/Time) và **Artifacts → `playwright-report`** (tải về, giải nén, mở `index.html`). Khi test fail, artifact `test-results` chứa trace, screenshot, video.
-
-## 7. Cấu trúc project
+## Project structure
 
 ```
 .
-├── .github/workflows/playwright.yml   # CI pipeline
-├── reports/latest/                    # Execution report (commit để nộp)
-├── scripts/publish-report.mjs         # Tạo execution-summary.md + sao chép HTML report
+├── .github/workflows/     # CI pipeline
+├── reports/latest/        # Execution report
+├── scripts/               # Report publishing script
 ├── src/
-│   ├── api/account.api.ts             # Tạo/xóa user qua API của site (setup/teardown nhanh)
-│   ├── components/header.component.ts # Thanh header dùng chung
-│   ├── data/                          # Test data factory (user ngẫu nhiên, thẻ test)
-│   ├── fixtures/test.fixture.ts       # Custom fixtures: page objects, user, chặn quảng cáo
-│   ├── models/models.ts               # Kiểu dữ liệu (User, CartItem, ...)
-│   ├── pages/                         # Page Objects (locator + hành động, KHÔNG có assert)
-│   └── utils/                         # parsePrice, ad-blocker
+│   ├── api/               # Create/delete user through the site API (setup and cleanup)
+│   ├── components/        # Shared UI parts (header)
+│   ├── data/              # Test data factories
+│   ├── fixtures/          # Custom Playwright fixtures
+│   ├── models/            # TypeScript types
+│   ├── pages/             # Page Objects (locators and actions, no assertions)
+│   └── utils/             # Price parser, ad blocker
 ├── tests/
-│   ├── auth/                          # register, login, login negative (Task 1, 2, 5)
-│   ├── cart/                          # add-to-cart (Task 3)
-│   ├── checkout/                      # checkout (Task 4)
-│   └── unit/                          # test logic thuần, không cần browser
+│   ├── auth/              # Register, login, negative login
+│   ├── cart/              # Add to cart
+│   ├── checkout/          # Checkout
+│   └── unit/              # Logic tests, no browser
 ├── playwright.config.ts
-├── tsconfig.json                      # path alias: @pages, @fixtures, @data, ...
 ├── README.md
 └── TEST_STRATEGY.md
 ```
 
-## 8. Các quyết định thiết kế chính
+## Design notes
 
-- **Locator ổn định, không dùng absolute XPath.** Ưu tiên theo thứ tự: `getByTestId` (cấu hình `testIdAttribute: 'data-qa'`, site có sẵn thuộc tính này trên form đăng nhập/đăng ký/thanh toán) → `getByRole` → `id` → CSS selector ngắn, rõ nghĩa.
-- **Page Object chỉ chứa locator và hành động; assertion nằm trong test** để ý định kiểm thử đọc được ngay trong spec.
-- **Test độc lập, không phụ thuộc thứ tự chạy.** Mỗi test nhận user riêng từ fixture (`registeredUser` tạo qua API, `newUser` cho test đăng ký bằng UI) và tự xóa sau khi chạy xong → không để lại dữ liệu rác, chạy song song an toàn.
-- **Không hard-code kết quả mong đợi.** Task 3 đọc tên/giá từ trang sản phẩm rồi so sánh với giỏ hàng; Task 4 so sánh địa chỉ với đúng dữ liệu của user vừa tạo.
-- **Không dùng `sleep` cứng.** Chỉ dùng auto-wait của Playwright và web-first assertion (`expect(...).toBeVisible()`, `toHaveURL()`, ...).
-- **Chặn quảng cáo** (`src/utils/ad-blocker.ts`) vì quảng cáo toàn màn hình của site gây click bị chặn và test flaky.
-- **Assert đủ 3 loại** theo đề bài: URL (`toHaveURL`), Text (`toHaveText`/`toContainText`), Data (so sánh giá, số lượng, thành tiền, địa chỉ).
-- **Tag** `@smoke`, `@negative`, `@regression`, `@auth`, `@cart`, `@checkout`, `@unit` để chạy theo nhóm (`--grep @smoke`).
+- **Stable locators:** `data-qa` test ids, roles and ids first, then short CSS. No absolute XPath.
+- **Assertions:** web-first, covering URL, text and data. Expected values are not hard-coded: product data is read from the product page and compared with the cart, and the checkout address is compared with the user that was just created.
+- **Independent tests:** each test gets its own random user (created through the API and deleted afterwards), so tests can run in any order.
+- **No fixed sleeps:** only Playwright auto-waiting.
+- **Ads blocked:** the site shows full-screen ads that block clicks, so ad requests are blocked in a shared fixture.
 
-## 9. Xử lý sự cố thường gặp
+## Troubleshooting
 
-| Triệu chứng                                     | Cách xử lý                                                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `browserType.launch: Executable doesn't exist`  | Chưa cài trình duyệt: `npx playwright install chromium`                                                       |
-| Lỗi thiếu thư viện hệ thống trên Linux          | `npx playwright install --with-deps chromium`                                                                 |
-| Test timeout / site chậm                        | Chạy lại; site công cộng đôi khi chậm. Config đã có retry. Có thể giảm tải: `npx playwright test --workers=1` |
-| Click bị chặn bởi quảng cáo                     | Đã có chặn quảng cáo; nếu vẫn gặp, bổ sung domain vào `AD_REQUEST_PATTERN` trong `src/utils/ad-blocker.ts`    |
-| Một locator không còn khớp (site đổi giao diện) | Chỉ cần sửa tại Page Object tương ứng trong `src/pages/` hoặc `src/components/`; spec không phải đổi          |
-| `npm ci` lỗi trên CI                            | Quên commit `package-lock.json`                                                                               |
-| Format check lỗi trên CI                        | Chạy `npm run format` rồi commit                                                                              |
-
-## 10. Lệnh tiện ích
-
-```bash
-npm run typecheck     # kiểm tra kiểu TypeScript
-npm run format        # tự động format code (Prettier)
-npm run format:check  # chỉ kiểm tra format (dùng trong CI)
-```
+- `Executable doesn't exist`: run `npx playwright install chromium`.
+- Timeouts or "heavy load (queue full)": the public site is sometimes slow. The config uses one worker and retries; wait a few minutes and run again.
+- A locator no longer matches after a site change: fix it in the related Page Object under `src/pages/`; the tests do not need to change.
