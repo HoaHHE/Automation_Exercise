@@ -16,7 +16,7 @@ Test types: positive, negative and regression UI tests, plus unit tests. The sit
 
 Browser: Chromium by default (also used in CI). Firefox and WebKit are configured and can be run with `npm run test:cross-browser`.
 
-**Latest result:** 15 tests, 15 passed, 0 failed, 0 flaky, about 85 seconds. See `reports/latest/`.
+**Latest result:** 15 tests, 15 passed, 0 failed, 0 flaky, about 110 seconds. See `reports/latest/`.
 
 ## 2. Test cases
 
@@ -59,25 +59,22 @@ Left out on purpose because of the 48-hour limit and to keep the suite stable:
 
 ## 3. Automation risks
 
-- **Ads and overlays block clicks and cause flaky tests.** Mitigation: ad requests are blocked and ad elements are hidden in a shared fixture (`src/utils/ad-blocker.ts`). Remaining risk: a new ad domain may get through; add it to the pattern.
-- **The public site is outside our control** (slow responses, "heavy load (queue full)" pages, rate limits, layout changes). Seen during development as slow pages after login and an overload page during checkout. Mitigation: `workers: 1`, retries (1 locally, 2 in CI), generous timeouts, and trace, video and screenshot on failure. Remaining risk: a long site outage fails the run even though the product is not at fault.
-- **Product data changes** (price, name, order). Mitigation: no hard-coded expected values; data is read from the product page and compared with the cart.
-- **Test data collisions** when tests run in parallel or are repeated. Mitigation: every test gets a random user, created and deleted through the API, and tests do not depend on each other.
-- **Dependence on the public API for setup.** The API always returns HTTP 200, so the result code in the body is checked and cleanup never throws. Remaining risk: a change to the API would break setup.
-- **Locators break when the UI changes.** Mitigation: `data-qa`, roles and ids first, no absolute XPath, all locators kept in Page Objects. Remaining risk: the cart and product cards have no `data-qa`, so they use short CSS selectors.
-- **Assignment text differs from the real site** ("Order Placed Successfully" vs "Order Placed!"). Documented above.
-- **Large assertion timeout (50 seconds)** keeps tests tolerant of a slow site, but a real failure is reported later.
+- **Ads and overlays block clicks (flaky tests).** Ad requests are blocked in a shared fixture. A new ad domain may still get through.
+- **Public site is outside our control** (slow pages, "queue full" overload, layout changes). Seen during development. Mitigated with `workers: 1`, retries, long timeouts and traces. A long outage still fails the run.
+- **Product data changes.** No hard-coded values; data is read from the product page and compared with the cart.
+- **Test data collisions.** Each test uses a random user, created and deleted through the API.
+- **API used for setup may change.** The result code in the response body is checked; cleanup never throws.
+- **Locators break on UI changes.** `data-qa`, roles and ids first, no absolute XPath, locators only in Page Objects. Cart and product cards use short CSS selectors.
+- **Task text differs from the site** ("Order Placed Successfully" vs "Order Placed!"). Documented in section 2.
 
 ## 4. Improvements with more time
 
-1. Cover the "not covered" list, starting with product search and filters, registration form validation and invoice download.
-2. Run Chromium, Firefox and WebKit in a CI matrix and add a mobile viewport project.
-3. Reuse login state (`storageState`) to skip UI login in tests that only need a logged-in user.
-4. Add ESLint with `eslint-plugin-playwright` and a pre-commit hook to block `waitForTimeout`, `test.only` and fragile locators.
-5. Add API-level tests for the site endpoints, which are faster than UI tests.
-6. Add visual regression, accessibility (`@axe-core/playwright`) and basic performance checks.
-7. Use sharding and a merged report when the suite grows; add trend reporting for flaky tests and CI notifications.
-8. Make negative cases data-driven.
+1. Cover the "not covered" list, starting with search, registration validation and invoice download.
+2. Run Firefox and WebKit in a CI matrix, and add a mobile viewport.
+3. Reuse login state (`storageState`) to speed up tests.
+4. Add ESLint with `eslint-plugin-playwright` and a pre-commit hook.
+5. Add API tests, visual regression, accessibility and performance checks.
+6. Add sharding, flaky-test trend reporting and CI notifications.
 
 ## 5. Conventions
 
